@@ -25,6 +25,8 @@
         <converters:ScaleModeDisplayConverter x:Key="ScaleModeDisplayConverter" />
         <converters:GameModeDisplayConverter x:Key="GameModeDisplayConverter" />
         <FontFamily x:Key="NotoSans">avares://MyPitch/Assets/Fonts/#Noto Sans</FontFamily>
+        <x:Double x:Key="SheetBodyMaxHeight">400</x:Double>
+        <Thickness x:Key="SheetMargin">0,0,5,5</Thickness>
     </UserControl.Resources>
 
     <UserControl.Styles>
@@ -63,12 +65,67 @@
                 <Setter Property="IsVisible" Value="false" />
                 <Setter Property="IsHitTestVisible" Value="False" />
             </Style>
+
+            <Style Selector="shadui|Card#Card">
+                <Setter Property="Grid.Column" Value="1" />
+                <Setter Property="MinWidth" Value="400" />
+                <Setter Property="MaxWidth" Value="700" />
+                <Setter Property="Margin" Value="0,10,5,10" />
+                <Setter Property="HorizontalAlignment" Value="Stretch" />
+            </Style>
+            <Style Selector="Button#NarrowLayoutCardResizer">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="Border#Scrim">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+            <Style Selector="ScrollViewer#CardBody">
+                <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+                <Setter Property="Transitions">
+                    <Transitions>
+                        <DoubleTransition Property="MaxHeight" Duration="0:0:0.25" />
+                    </Transitions>
+                </Setter>
+            </Style>
+
+            <ContainerQuery Name="main" Query="max-width:600">
+                <Style Selector="Grid#CircleDisplay">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="Margin" Value="0,0,5,80" />
+                </Style>
+                <Style Selector="shadui|Card#Card">
+                    <Setter Property="Grid.Column" Value="0" />
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="VerticalAlignment" Value="Bottom" />
+                    <Setter Property="MinWidth" Value="250" />
+                    <Setter Property="Margin" Value="{DynamicResource SheetMargin}" />
+                </Style>
+                <Style Selector="Button#NarrowLayoutCardResizer">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+                <Style Selector="ScrollViewer#CardBody">
+                    <Setter Property="MaxHeight" Value="0" />
+                </Style>
+                <Style Selector="shadui|Card#Card.expanded ScrollViewer#CardBody">
+                    <Setter Property="MaxHeight" Value="{DynamicResource SheetBodyMaxHeight}" />
+                </Style>
+                <Style Selector="Border#Scrim">
+                    <Setter Property="Grid.ColumnSpan" Value="2" />
+                    <Setter Property="Margin" Value="-10,0,0,0" />
+                    <Setter Property="Background" Value="#99000000" />
+                </Style>
+                <Style Selector="Border#Scrim.expanded">
+                    <Setter Property="IsVisible" Value="True" />
+                </Style>
+            </ContainerQuery>
         </Styles>
     </UserControl.Styles>
     <Grid
         x:Name="LayoutMain"
         Margin="10,0,0,0"
-        Container.Name="main">
+        ColumnDefinitions="*,Auto"
+        Container.Name="main"
+        Container.Sizing="Width">
         <Grid x:Name="CircleDisplay" RowDefinitions="Auto,*">
             <controls:MelodyBar
                 BarState="{Binding Game.MelodyBarState}"
@@ -124,251 +181,257 @@
                 Tonic="{Binding Game.Tonic}"
                 UserResponse="{Binding Game.UserResponse, Mode=TwoWay}" />
         </Grid>
-        <shadui:Card
-            x:Name="Card"
-            MaxWidth="700"
-            Margin="0,10,5,10"
-            HorizontalAlignment="Stretch">
-            <StackPanel Spacing="15">
-                <Grid HorizontalAlignment="Stretch" ColumnDefinitions="*,*">
-                    <shadui:CardTitle>Customize</shadui:CardTitle>
+        <Border x:Name="Scrim" PointerPressed="Scrim_PointerPressed" />
+        <shadui:Card x:Name="Card">
+            <DockPanel>
+                <Grid
+                    Margin="0,0,0,15"
+                    HorizontalAlignment="Stretch"
+                    ColumnDefinitions="*,Auto"
+                    DockPanel.Dock="Top">
+                    <shadui:CardTitle VerticalAlignment="Center">Customize</shadui:CardTitle>
                     <Button
                         x:Name="NarrowLayoutCardResizer"
                         Grid.Column="1"
                         HorizontalAlignment="Right"
                         Classes="Ghost"
                         Click="NarrowLayoutCardResizer_Click"
+                        Content="☰"
                         FontSize="15" />
                 </Grid>
-                <Border>
-                    <TextBlock IsVisible="{Binding IsWasm}" Text="Enjoy superior performance on the desktop or mobile app" />
-                </Border>
-                <ComboBox
-                    shadui:ControlAssist.Label="Select Game Mode"
-                    ItemsSource="{Binding GameModes}"
-                    SelectedValue="{Binding GameMode}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Converter={StaticResource GameModeDisplayConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding GameModeNeedTonicControl}">
-                    <ComboBox
-                        shadui:ControlAssist.Label="Select Tonic"
-                        IsEnabled="{Binding !UseRandomTonic}"
-                        ItemsSource="{Binding Tonics}"
-                        SelectedItem="{Binding Game.Tonic}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock FontFamily="{StaticResource NotoSans}" Text="{Binding Converter={StaticResource TonicDisplayConverter}}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <ToggleSwitch
-                        Grid.Column="1"
-                        Margin="10,30,10,0"
-                        IsChecked="{Binding UseRandomTonic}"
-                        OffContent="Random"
-                        OnContent="Random" />
-                </Grid>
-                <ToggleSwitch
-                    Grid.Column="1"
-                    Margin="4,0,0,0"
-                    IsChecked="{Binding PlayDrone}"
-                    IsVisible="{Binding GameModeNeedDroneControl}"
-                    OffContent="Play Drone"
-                    OnContent="Play Drone" />
-
-                <StackPanel IsVisible="{Binding GameModeNeedDroneControl}">
-                    <TextBlock
-                        FontSize="15"
-                        FontWeight="DemiBold"
-                        Text="{Binding Game.DroneVolume, StringFormat='Drone Volume : {0}%'}" />
-                    <Slider
-                        shadui:ControlAssist.Label="Volume"
-                        IsSnapToTickEnabled="True"
-                        Maximum="100"
-                        Minimum="0"
-                        TickFrequency="10"
-                        TickPlacement="BottomRight"
-                        Value="{Binding Game.DroneVolume}" />
-                </StackPanel>
-                <ToggleSwitch
-                    Grid.Column="1"
-                    Margin="10,0,0,0"
-                    IsChecked="{Binding PlayCadenceOnKeyChange}"
-                    IsVisible="{Binding GameModeNeedTonicControl}"
-                    OffContent="Play Cadence On Key Change"
-                    OnContent="Play Cadence On Key Change" />
-                <ToggleSwitch
-                    Grid.Column="1"
-                    Margin="10,0,0,0"
-                    IsChecked="{Binding ResolveAfterRound}"
-                    IsVisible="{Binding IsInteractiveMode}"
-                    OffContent="Play resolution after round"
-                    OnContent="Play resolution after round" />
-                <StackPanel IsVisible="{Binding GameModeNeedOctaveControl}">
-                    <TextBlock
-                        FontSize="15"
-                        FontWeight="DemiBold"
-                        Text="{Binding Game.Octave, StringFormat='Octave : {0}'}" />
-                    <Grid ColumnDefinitions="*,Auto">
-                        <Slider
-                            shadui:ControlAssist.Label="Octave"
-                            IsEnabled="{Binding !UseRandomOctave}"
-                            IsSnapToTickEnabled="True"
-                            Maximum="5"
-                            Minimum="1"
-                            TickFrequency="1"
-                            TickPlacement="BottomRight"
-                            Value="{Binding Game.Octave}" />
+                <ScrollViewer x:Name="CardBody">
+                    <StackPanel Spacing="15">
+                        <Border>
+                            <TextBlock IsVisible="{Binding IsWasm}" Text="Enjoy superior performance on the desktop or mobile app" />
+                        </Border>
+                        <ComboBox
+                            shadui:ControlAssist.Label="Select Game Mode"
+                            ItemsSource="{Binding GameModes}"
+                            SelectedValue="{Binding GameMode}">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Converter={StaticResource GameModeDisplayConverter}}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding GameModeNeedTonicControl}">
+                            <ComboBox
+                                shadui:ControlAssist.Label="Select Tonic"
+                                IsEnabled="{Binding !UseRandomTonic}"
+                                ItemsSource="{Binding Tonics}"
+                                SelectedItem="{Binding Game.Tonic}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock FontFamily="{StaticResource NotoSans}" Text="{Binding Converter={StaticResource TonicDisplayConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <ToggleSwitch
+                                Grid.Column="1"
+                                Margin="10,30,10,0"
+                                IsChecked="{Binding UseRandomTonic}"
+                                OffContent="Random"
+                                OnContent="Random" />
+                        </Grid>
                         <ToggleSwitch
                             Grid.Column="1"
-                            Margin="20,0,10,0"
-                            IsChecked="{Binding UseRandomOctave}"
-                            OffContent="Random"
-                            OnContent="Random" />
-                    </Grid>
-                </StackPanel>
-                <StackPanel IsVisible="{Binding IsMelodyMode}">
-                    <TextBlock
-                        FontSize="15"
-                        FontWeight="DemiBold"
-                        Text="{Binding MelodyNoteCount, StringFormat='Notes in melody : {0}'}" />
-                    <Slider
-                        shadui:ControlAssist.Label="Notes in melody"
-                        IsSnapToTickEnabled="True"
-                        Maximum="5"
-                        Minimum="2"
-                        TickFrequency="1"
-                        TickPlacement="BottomRight"
-                        Value="{Binding MelodyNoteCount}" />
-                    <TextBlock
-                        FontSize="15"
-                        FontWeight="DemiBold"
-                        Text="{Binding MelodyNoteGap, StringFormat='Melody Notes Delay (s) : {0}'}" />
-                    <Slider
-                        shadui:ControlAssist.Label="Melody Note Delay"
-                        IsSnapToTickEnabled="True"
-                        Maximum="3"
-                        Minimum="1"
-                        TickFrequency="1"
-                        TickPlacement="BottomRight"
-                        Value="{Binding MelodyNoteGap}" />
-                </StackPanel>
+                            Margin="4,0,0,0"
+                            IsChecked="{Binding PlayDrone}"
+                            IsVisible="{Binding GameModeNeedDroneControl}"
+                            OffContent="Play Drone"
+                            OnContent="Play Drone" />
 
-                <Button
-                    Classes="Primary"
-                    Command="{Binding OpenFoldDatabaseDialog}"
-                    Content="Folk Database"
-                    IsVisible="{Binding IsFolkMode}" />
-                <StackPanel IsVisible="{Binding ShowMidiInput}" Orientation="Horizontal" Spacing="5">
-                    <ComboBox
-                        shadui:ControlAssist.Label="(Optional) MIDI Keyboard Input"
-                        ItemsSource="{Binding MidiInputDevices}"
-                        SelectedItem="{Binding SelectedMidiInputDevice, Mode=TwoWay}">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate x:DataType="midi:IMidiPortDetails">
-                                <TextBlock Text="{Binding Name}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                    <!-- <Button -->
-                        <!-- Command="{Binding RefreshMidiDevices}" -->
-                        <!-- Margin="0,25,0,0" -->
-                        <!-- Classes="Secondary" -->
-                        <!-- Content="Refresh" /> -->
-                </StackPanel>
-                <ComboBox
-                    shadui:ControlAssist.Label="Select Scale Mode"
-                    IsVisible="{Binding GameModeNeedScaleControl}"
-                    ItemsSource="{Binding ScaleModes}"
-                    SelectedValue="{Binding Game.ScaleMode}">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <TextBlock Text="{Binding Converter={StaticResource ScaleModeDisplayConverter}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Expander Padding="20" IsVisible="{Binding GameModeNeedScaleControl}">
-                    <Expander.Header>
-                        <TextBlock FontSize="16">
-                            Included Scale Degrees
-                        </TextBlock>
-                    </Expander.Header>
-                    <StackPanel Orientation="Vertical">
-                        <StackPanel.Styles>
-                            <Style Selector="CheckBox">
-                                <Setter Property="FontSize" Value="20" />
-                            </Style>
-                        </StackPanel.Styles>
-                        <Grid ColumnDefinitions="*,*">
-                            <CheckBox Content="Select All" IsChecked="{Binding ShouldSelectAllDegrees}" />
-                        </Grid>
-                        <ItemsControl Margin="28,0,0,0" ItemsSource="{Binding Degrees}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid ColumnSpacing="20" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
+                        <StackPanel IsVisible="{Binding GameModeNeedDroneControl}">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="DemiBold"
+                                Text="{Binding Game.DroneVolume, StringFormat='Drone Volume : {0}%'}" />
+                            <Slider
+                                shadui:ControlAssist.Label="Volume"
+                                IsSnapToTickEnabled="True"
+                                Maximum="100"
+                                Minimum="0"
+                                TickFrequency="10"
+                                TickPlacement="BottomRight"
+                                Value="{Binding Game.DroneVolume}" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            Margin="10,0,0,0"
+                            IsChecked="{Binding PlayCadenceOnKeyChange}"
+                            IsVisible="{Binding GameModeNeedTonicControl}"
+                            OffContent="Play Cadence On Key Change"
+                            OnContent="Play Cadence On Key Change" />
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            Margin="10,0,0,0"
+                            IsChecked="{Binding ResolveAfterRound}"
+                            IsVisible="{Binding IsInteractiveMode}"
+                            OffContent="Play resolution after round"
+                            OnContent="Play resolution after round" />
+                        <StackPanel IsVisible="{Binding GameModeNeedOctaveControl}">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="DemiBold"
+                                Text="{Binding Game.Octave, StringFormat='Octave : {0}'}" />
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Slider
+                                    shadui:ControlAssist.Label="Octave"
+                                    IsEnabled="{Binding !UseRandomOctave}"
+                                    IsSnapToTickEnabled="True"
+                                    Maximum="5"
+                                    Minimum="1"
+                                    TickFrequency="1"
+                                    TickPlacement="BottomRight"
+                                    Value="{Binding Game.Octave}" />
+                                <ToggleSwitch
+                                    Grid.Column="1"
+                                    Margin="20,0,10,0"
+                                    IsChecked="{Binding UseRandomOctave}"
+                                    OffContent="Random"
+                                    OnContent="Random" />
+                            </Grid>
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding IsMelodyMode}">
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="DemiBold"
+                                Text="{Binding MelodyNoteCount, StringFormat='Notes in melody : {0}'}" />
+                            <Slider
+                                shadui:ControlAssist.Label="Notes in melody"
+                                IsSnapToTickEnabled="True"
+                                Maximum="5"
+                                Minimum="2"
+                                TickFrequency="1"
+                                TickPlacement="BottomRight"
+                                Value="{Binding MelodyNoteCount}" />
+                            <TextBlock
+                                FontSize="15"
+                                FontWeight="DemiBold"
+                                Text="{Binding MelodyNoteGap, StringFormat='Melody Notes Delay (s) : {0}'}" />
+                            <Slider
+                                shadui:ControlAssist.Label="Melody Note Delay"
+                                IsSnapToTickEnabled="True"
+                                Maximum="3"
+                                Minimum="1"
+                                TickFrequency="1"
+                                TickPlacement="BottomRight"
+                                Value="{Binding MelodyNoteGap}" />
+                        </StackPanel>
+
+                        <Button
+                            Classes="Primary"
+                            Command="{Binding OpenFoldDatabaseDialog}"
+                            Content="Folk Database"
+                            IsVisible="{Binding IsFolkMode}" />
+                        <StackPanel IsVisible="{Binding ShowMidiInput}" Orientation="Horizontal" Spacing="5">
+                            <ComboBox
+                                shadui:ControlAssist.Label="(Optional) MIDI Keyboard Input"
+                                ItemsSource="{Binding MidiInputDevices}"
+                                SelectedItem="{Binding SelectedMidiInputDevice, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="midi:IMidiPortDetails">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <!-- <Button -->
+                                <!-- Command="{Binding RefreshMidiDevices}" -->
+                                <!-- Margin="0,25,0,0" -->
+                                <!-- Classes="Secondary" -->
+                                <!-- Content="Refresh" /> -->
+                        </StackPanel>
+                        <ComboBox
+                            shadui:ControlAssist.Label="Select Scale Mode"
+                            IsVisible="{Binding GameModeNeedScaleControl}"
+                            ItemsSource="{Binding ScaleModes}"
+                            SelectedValue="{Binding Game.ScaleMode}">
+                            <ComboBox.ItemTemplate>
                                 <DataTemplate>
-                                    <CheckBox
-                                        Margin="0,2"
-                                        Content="{Binding Label}"
-                                        FontFamily="{StaticResource NotoSans}"
-                                        IsChecked="{Binding IsSelected}"
-                                        IsEnabled="{Binding IsEnabled}" />
+                                    <TextBlock Text="{Binding Converter={StaticResource ScaleModeDisplayConverter}}" />
                                 </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <Expander Padding="20" IsVisible="{Binding GameModeNeedScaleControl}">
+                            <Expander.Header>
+                                <TextBlock FontSize="16">
+                                    Included Scale Degrees
+                                </TextBlock>
+                            </Expander.Header>
+                            <StackPanel Orientation="Vertical">
+                                <StackPanel.Styles>
+                                    <Style Selector="CheckBox">
+                                        <Setter Property="FontSize" Value="20" />
+                                    </Style>
+                                </StackPanel.Styles>
+                                <Grid ColumnDefinitions="*,*">
+                                    <CheckBox Content="Select All" IsChecked="{Binding ShouldSelectAllDegrees}" />
+                                </Grid>
+                                <ItemsControl Margin="28,0,0,0" ItemsSource="{Binding Degrees}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid ColumnSpacing="20" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox
+                                                Margin="0,2"
+                                                Content="{Binding Label}"
+                                                FontFamily="{StaticResource NotoSans}"
+                                                IsChecked="{Binding IsSelected}"
+                                                IsEnabled="{Binding IsEnabled}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Expander>
+                        <Expander Padding="20" IsVisible="{Binding IsChordQualityMode}">
+                            <Expander.Header>
+                                <TextBlock FontSize="16">
+                                    Included Chord Qualities
+                                </TextBlock>
+                            </Expander.Header>
+                            <StackPanel Orientation="Vertical">
+                                <StackPanel.Styles>
+                                    <Style Selector="CheckBox">
+                                        <Setter Property="FontSize" Value="20" />
+                                    </Style>
+                                </StackPanel.Styles>
+                                <!-- <Grid ColumnDefinitions="*,*"> -->
+                                <!-- <CheckBox Content="Select All" IsChecked="{Binding ShouldSelectAllDegrees}" /> -->
+                                <!-- </Grid> -->
+                                <ItemsControl Margin="28,0,0,0" ItemsSource="{Binding ChordQualities}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <UniformGrid ColumnSpacing="20" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <CheckBox
+                                                Margin="0,2"
+                                                Content="{Binding Label}"
+                                                FontFamily="{StaticResource NotoSans}"
+                                                IsChecked="{Binding IsSelected}" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Expander>
+                        <Button
+                            Classes="Primary"
+                            Command="{Binding TogglePlay}"
+                            Content="Play"
+                            IsVisible="{Binding !Game.IsPlaying}" />
+                        <Button
+                            Classes="Secondary"
+                            Command="{Binding TogglePlay}"
+                            Content="Stop"
+                            IsVisible="{Binding Game.IsPlaying}" />
                     </StackPanel>
-                </Expander>
-                <Expander Padding="20" IsVisible="{Binding IsChordQualityMode}">
-                    <Expander.Header>
-                        <TextBlock FontSize="16">
-                            Included Chord Qualities
-                        </TextBlock>
-                    </Expander.Header>
-                    <StackPanel Orientation="Vertical">
-                        <StackPanel.Styles>
-                            <Style Selector="CheckBox">
-                                <Setter Property="FontSize" Value="20" />
-                            </Style>
-                        </StackPanel.Styles>
-                        <!-- <Grid ColumnDefinitions="*,*"> -->
-                        <!-- <CheckBox Content="Select All" IsChecked="{Binding ShouldSelectAllDegrees}" /> -->
-                        <!-- </Grid> -->
-                        <ItemsControl Margin="28,0,0,0" ItemsSource="{Binding ChordQualities}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid ColumnSpacing="20" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <CheckBox
-                                        Margin="0,2"
-                                        Content="{Binding Label}"
-                                        FontFamily="{StaticResource NotoSans}"
-                                        IsChecked="{Binding IsSelected}" />
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Expander>
-                <Button
-                    Classes="Primary"
-                    Command="{Binding TogglePlay}"
-                    Content="Play"
-                    IsVisible="{Binding !Game.IsPlaying}" />
-                <Button
-                    Classes="Secondary"
-                    Command="{Binding TogglePlay}"
-                    Content="Stop"
-                    IsVisible="{Binding Game.IsPlaying}" />
-            </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
         </shadui:Card>
     </Grid>
 </UserControl>

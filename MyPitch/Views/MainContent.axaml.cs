@@ -1,55 +1,72 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Platform;
+using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.LogicalTree;
 
 namespace MyPitch.Views;
 
 public partial class MainContent : UserControl
 {
+    private const double NarrowBreakpoint = 600;
+    private const double SheetHeightRatio = 0.7;
+
+    private TopLevel? _topLevel;
+    private bool _isCardExpanded;
+
     public MainContent()
     {
         InitializeComponent();
-
+        LayoutMain.SizeChanged += (_, e) => UpdateSheetHeight(e.NewSize.Height);
     }
-    protected override void OnAttachedToLogicalTree(LogicalTreeAttachmentEventArgs e)
+
+    private bool IsNarrow => LayoutMain.Bounds.Width <= NarrowBreakpoint;
+
+    private bool IsCardExpanded
     {
-        base.OnAttachedToLogicalTree(e);
-        if (Layout == Layout.Wide)
+        get => _isCardExpanded;
+        set
         {
-            LayoutMain.ColumnDefinitions = new("*,Auto");
-            // Grid.SetColumn(CircleHaloEffect, 0);
-            Grid.SetColumn(CircleDisplay, 0);
-            Grid.SetColumn(Card, 1);
-            Card.MinWidth = 400;
-        }
-        else
-        {
-            LayoutMain.RowDefinitions = new("4*,*");
-            // Grid.SetRow(CircleHaloEffect, 0);
-            Grid.SetRow(CircleDisplay, 0);
-            Grid.SetRow(Card, 1);
-            Card.MinWidth = 250;
-            (NarrowLayoutCardResizer as Button).Content = "☰";
+            _isCardExpanded = value;
+            Card.Classes.Set("expanded", value);
+            Scrim.Classes.Set("expanded", value);
         }
     }
-    public Layout Layout { get; set; }
 
-    private void NarrowLayoutCardResizer_Click(object? sender, RoutedEventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        //if collapsed
-        if (LayoutMain.RowDefinitions[0].Height.Value == 4)
+        base.OnAttachedToVisualTree(e);
+        _topLevel = TopLevel.GetTopLevel(this);
+        if (_topLevel is null) return;
+
+        _topLevel.BackRequested += OnBackRequested;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        if (_topLevel is not null) _topLevel.BackRequested -= OnBackRequested;
+        _topLevel = null;
+    }
+
+
+    private void UpdateSheetHeight(double availableHeight) =>
+        Resources["SheetBodyMaxHeight"] = System.Math.Max(0, availableHeight * SheetHeightRatio);
+
+    private void OnBackRequested(object? sender, RoutedEventArgs e)
+    {
+        if (IsNarrow && IsCardExpanded)
         {
-            LayoutMain.RowDefinitions = new("*,*");
-        }
-        else
-        {
-            LayoutMain.RowDefinitions = new("4*,*");
+            IsCardExpanded = false;
+            e.Handled = true;
         }
     }
-}
 
-public enum Layout
-{
-    Wide,
-    Narrow
+    private void NarrowLayoutCardResizer_Click(object? sender, RoutedEventArgs e) => IsCardExpanded = !IsCardExpanded;
+
+    private void Scrim_PointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        IsCardExpanded = false;
+        e.Handled = true;
+    }
 }
