@@ -27,7 +27,9 @@
         <vm:MainViewModel />
     </Design.DataContext>
     <Grid>
-        <Panel x:Name="MainPanel" />
+        <Panel x:Name="MainPanel">
+            <views:MainContent />
+        </Panel>
         <controls:DialogHost x:Name="DialogHost" />
     </Grid>
 </UserControl>
