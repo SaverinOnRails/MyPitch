@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using MyPitch.Controls;
 using MyPitch.Models;
 using System;
@@ -67,9 +67,12 @@ public partial class MainViewModel : ViewModelBase
         mode is GameMode.Melody
             or GameMode.Diatonics;
 
-    public bool ActiveGameModeNeedStrictScaleDegreeAdherence =>
+    /*public bool ActiveGameModeNeedStrictScaleDegreeAdherence =>
         RequiresStrictScaleDegreeAdherence(Game.CurrentGameMode) ||
-        RequiresStrictScaleDegreeAdherence(GameMode);
+        RequiresStrictScaleDegreeAdherence(GameMode); */
+
+    //Allow free modification of scale degrees regardless of game mode
+    public bool ActiveGameModeNeedStrictScaleDegreeAdherence => false;
 
     public Key[] Tonics => MusicTheory.Keys;
     public GameMode[] GameModes => Enum.GetValues<GameMode>();
@@ -240,7 +243,7 @@ public partial class MainViewModel : ViewModelBase
     {
         foreach (var deg in Degrees)
         {
-            deg.IsSelected = deg.IsEnabled;
+            deg.IsSelected = deg.IsEnabled && value;
         }
     }
 
@@ -353,5 +356,4 @@ public partial class MultiSelectableItem<TData> : ObservableObject
     public TData? Data { get; set; }
 }
 
-public interface IMidiDevices : IMidiPortDetails;
 

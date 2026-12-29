@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using MyPitch.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -279,7 +279,7 @@ public partial class Game : ObservableObject
             var degrees = AllowedDegreeStrings;
             var melodyNoteCount = Settings.MelodyNoteCount;
             if (degrees.Count == 0) return;
-            var melody = GenMelody(degrees, melodyNoteCount, ScaleMode);
+            var melody = GenMelody(degrees, melodyNoteCount);
             foreach (var note in melody)
             {
                 await PlayScaleNote(note, hidden: true, Settings.MelodyNoteGapMs());

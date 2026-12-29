@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 namespace MyPitch.Models;
@@ -135,7 +135,7 @@ public static class MusicTheory
     }
 
 
-    public static List<string> GenMelody(List<string> degs, int noteCount , ScaleMode mode)
+    public static List<string> GenMelody(List<string> degs, int noteCount)
     {
         var result = new List<string>();
         for (int i = 0; i < noteCount; i++)
@@ -144,13 +144,13 @@ public static class MusicTheory
             if (i == 0)
                 result.Add(degs[Random.Shared.Next(degs.Count)]);
             else
-                result.Add(NextNote(result[i - 1], mode, degs));
+                result.Add(NextNote(result[i - 1], degs));
         }
         return result;
     }
 
 
-    private static string NextNote(string prevNote, ScaleMode scale, List<string> degs)
+    private static string NextNote(string prevNote,  List<string> degs)
     {
         var roll = Random.Shared.Next(100);
         string note;
@@ -160,16 +160,18 @@ public static class MusicTheory
         }
         else if (roll < 60)
         {
-            note = Step(prevNote, scale);
+            note = Step(prevNote, degs);
         }
         else if (roll < 90)
         {
-            note = Leap(prevNote, scale);
+            note = Leap(prevNote, degs);
         }
         else
         {
             note = degs[Random.Shared.Next(degs.Count)];
         }
+
+        //degs is guaranteed to contain note since this no longer uses scale mode.
         return degs.Contains(note) ? note : degs[Random.Shared.Next(degs.Count)];
     }
 
@@ -300,11 +302,10 @@ public static class MusicTheory
         var chord = MusicTheory.BuildChord(rootAsKey, tonic, triad.Value.Quality, octave);
         return chord;
     }
-    private static string Leap(string prevNote, ScaleMode mode)
+    private static string Leap(string prevNote, List<string> scale)
     {
         //intervals within the key context, not semitones
         var intervals = new int[] { 2, 4, 5 };
-        var scale = DegsForScaleMode(mode);
         int interval = intervals[Random.Shared.Next(intervals.Count())];
         int dir = Random.Shared.Next(2) == 0 ? -1 : 1;
         var indexInScale = scale.IndexOf(prevNote);
@@ -313,9 +314,8 @@ public static class MusicTheory
         return note;
     }
 
-    private static string Step(string prevNote, ScaleMode mode)
+    private static string Step(string prevNote, List<string> scale)
     {
-        var scale = DegsForScaleMode(mode);
         int dir = Random.Shared.Next(2) == 0 ? -1 : 1;
         var indexInScale = scale.IndexOf(prevNote);
         var noteIndex = ((indexInScale + dir) % scale.Count + scale.Count) % scale.Count; // safe wrap around for negative index
